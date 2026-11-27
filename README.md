@@ -16,7 +16,8 @@ The poster shows the 17 lagged links and the 69 long-range same-month links that
 in at least half of 16 resampled records (134 of all 162 links do). Shaded patches are
 the footprints of the 44 regions, and the five that match a published index are named.
 
-**Interactive map.** Open `docs/index.html` through a local server (see Reproduce). It opens
+**Interactive map: [ralegionc.github.io/wired-sky](https://ralegionc.github.io/wired-sky/)** (or open
+`docs/index.html` through a local server, see Reproduce). It opens
 on a Pacific-centred world map; a globe and a four-layer view are one click away. Regions
 have plain names ("Pressure: Bering Sea", "El Niño (ocean)") in place of codes.
 
