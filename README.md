@@ -16,22 +16,14 @@ The poster shows the 17 lagged links and the 69 long-range same-month links that
 in at least half of 16 resampled records (134 of all 162 links do). Shaded patches are
 the footprints of the 44 regions, and the five that match a published index are named.
 
-**Interactive map: [ralegionc.github.io/wired-sky](https://ralegionc.github.io/wired-sky/)** (or open
-`docs/index.html` through a local server, see Reproduce). It opens
-on a Pacific-centred world map; a globe and a four-layer view are one click away. Regions
-have plain names ("Pressure: Bering Sea", "El Niño (ocean)") in place of codes.
+**Interactive story: [ralegionc.github.io/wired-sky](https://ralegionc.github.io/wired-sky/).**
+A short scrolling explainer in plain language: one idea per step, with only the arrows
+that step is about drawn on a world map, and a month-by-month replay of the 1997 El Niño.
 
-- **Tour.** Six chapters, about two minutes, that fly the camera through the findings.
-- **Atlas.** Every link, filtered by range, lag and bootstrap frequency. Click a region
-  to paint its pattern.
-- **Replay.** The real record, month by month from 1940 to 2024, painted on the map as
-  ocean temperature or pressure against normal. An arc lights up when the region at its
-  tail is far from normal.
-- **Drift.** The same links in twelve sliding 30 year windows.
-- **Models.** Each of the 19 models against ERA5, with a filter for ocean and atmosphere
-  links only.
-- **Four layers.** Any view can be pulled apart into four stacked maps (ocean, rainfall,
-  land temperature, pressure) so links between variables read as paths between sheets.
+For the full data there is an
+[explorer](https://ralegionc.github.io/wired-sky/explore.html) with every connection,
+filters, a guided tour, a replay of 1940 to 2024, the drift windows, each of the 19 models
+against reality, and globe and four-layer views. Both pages run locally too (see Reproduce).
 
 ## What came out
 
@@ -291,5 +283,5 @@ src/               fetch_*.py, build_z500.py, regions.py, modes.py, causal.py, a
 tests/             8 tests on regridding, HEALPix geometry, rotation, link bookkeeping
 results/           one JSON per stage, summary.json with every verdict
 figures/           atlas, wires, modes, audit, drift, quebec, checks
-docs/              the interactive map (index.html) and its data (about 6 MB, including the monthly fields for replay)
+docs/              the story (index.html), the explorer (explore.html) and their data (about 6 MB, including the monthly fields for replay)
 ```

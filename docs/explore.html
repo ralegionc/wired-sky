@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wired Sky</title>
+<style>
+  :root{
+    --bg:#05070d; --panel:rgba(10,15,26,.84); --line:rgba(140,170,220,.16); --ink:#e6edf7; --dim:#8ea0bb;
+    --sst:#3ec6ff; --zg:#c9a6ff; --t2m:#ffb454; --pr:#5fe3a1; --pos:#ffb454; --neg:#5ec8ff;
+    --both:#e6edf7; --real:#ff5d73; --model:#ffd166; --warm:#ff8a3d; --cool:#3aa8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+  #stage{position:fixed;inset:0}
+  canvas{display:block}
+  button{font:inherit;color:inherit}
+  header{position:fixed;left:24px;top:20px;max-width:430px;pointer-events:none;z-index:3}
+  header h1{font:600 30px/1.05 Georgia,"Times New Roman",serif;letter-spacing:.5px;margin:0 0 6px;text-shadow:0 0 12px #05070d,0 0 4px #05070d}
+  header p{margin:0;color:var(--dim);font-size:13px;text-shadow:0 0 8px #05070d,0 0 3px #05070d}
+  #tourbtn{pointer-events:auto;margin-top:12px;background:rgba(120,160,230,.16);border:1px solid rgba(160,190,240,.55);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px}
+  #tourbtn:hover{background:rgba(120,160,230,.28)}
+  #backlink{pointer-events:auto;display:inline-block;margin:12px 0 0 10px;color:var(--dim);font-size:13px;text-decoration:none}
+  #backlink:hover{color:var(--ink)}
+  body.touring #backlink{display:none}
+  #panel{position:fixed;right:16px;top:16px;bottom:16px;width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    backdrop-filter:blur(10px);padding:14px 14px 10px;display:flex;flex-direction:column;gap:10px;z-index:4;overflow:hidden}
+  .tabs,.seg{display:flex;gap:6px}
+  .tabs button,.seg button{flex:1;background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:7px 4px;font-size:12.5px;cursor:pointer}
+  .tabs button.on,.seg button.on{color:var(--ink);border-color:rgba(160,190,240,.55);background:rgba(120,160,230,.12)}
+  .seg button{padding:4px;font-size:12px}
+  .seg button:disabled{opacity:.35;cursor:default}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer;user-select:none;color:var(--dim)}
+  .chip.on{color:var(--ink);border-color:rgba(160,190,240,.5)}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  label.small{font-size:12px;color:var(--dim);display:flex;justify-content:space-between;width:100%}
+  input[type=range]{width:100%;accent-color:#8fb4ff}
+  select{width:100%;background:#0c1322;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+  .card{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:12.5px;background:rgba(255,255,255,.02)}
+  .card h3{margin:0 0 4px;font-size:13px;font-weight:600}
+  .card .big{font:600 22px/1 Georgia,serif}
+  .muted{color:var(--dim)}
+  #playbtn{width:46px;height:34px;border-radius:9px;border:1px solid rgba(160,190,240,.55);background:rgba(120,160,230,.14);cursor:pointer;font-size:14px}
+  #list{flex:1;overflow:auto;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px;min-height:60px}
+  #list .l{display:flex;gap:7px;align-items:flex-start;padding:4px 2px;border-radius:6px;cursor:default;line-height:1.3}
+  #list .l .dot{margin-top:4px;flex:none}
+  #list .l .n{flex:1}
+  #list .l:hover{background:rgba(255,255,255,.05)}
+  #list .v{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap;text-align:right;font-size:11.5px}
+  #tip{position:fixed;pointer-events:none;background:rgba(8,12,22,.95);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;max-width:280px;display:none;z-index:6}
+  #legend{position:fixed;left:24px;bottom:18px;font-size:12px;color:var(--dim);z-index:3;display:flex;gap:6px 14px;flex-wrap:wrap;max-width:calc(100vw - 420px);text-shadow:0 0 8px #05070d,0 0 3px #05070d}
+  #legend span{display:inline-flex;align-items:center;gap:6px}
+  .bar{width:22px;height:3px;border-radius:2px;display:inline-block}
+  #date{position:fixed;left:24px;bottom:58px;z-index:3;font:600 44px/1 Georgia,serif;letter-spacing:1px;text-shadow:0 0 14px #05070d,0 0 4px #05070d;display:none;font-variant-numeric:tabular-nums}
+  #date small{display:block;font:400 12px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--dim);letter-spacing:0;margin-top:6px}
+  #tour{position:fixed;left:24px;bottom:54px;width:min(470px,calc(100vw - 420px));background:rgba(8,12,22,.9);border:1px solid rgba(160,190,240,.35);border-radius:14px;
+    padding:14px 16px 12px;z-index:5;backdrop-filter:blur(10px);display:none}
+  #tour .prog{height:2px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-bottom:10px}
+  #tour .prog i{display:block;height:100%;width:0;background:#8fb4ff}
+  #tour .step{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  #tour h2{font:600 21px/1.2 Georgia,serif;margin:4px 0 6px}
+  #tour p{margin:0 0 10px;font-size:13.5px;color:#c9d5e8}
+  #tour .ctl{display:flex;gap:6px;align-items:center}
+  #tour .ctl button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12.5px;color:var(--dim)}
+  #tour .ctl button.main{color:var(--ink);border-color:rgba(160,190,240,.55);background:rgba(120,160,230,.14)}
+  #tour .ctl .sp{flex:1}
+  body.touring #legend,body.touring #tourbtn{display:none}
+  body.touring #date{bottom:auto;top:112px;font-size:34px}
+  #toggle{display:none}
+  @media (max-width:820px){
+    header{left:16px;right:16px;max-width:none}
+    header h1{font-size:22px}
+    header p{font-size:12px}
+    #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:50vh}
+    #panel.closed{max-height:46px;overflow:hidden}
+    #toggle{display:block;position:absolute;right:10px;top:8px;background:transparent;border:0;color:var(--dim);font-size:18px}
+    #legend{display:none}
+    .tabs{margin-right:34px}
+    #date{left:16px;bottom:auto;top:128px;font-size:28px}
+    #tour{left:8px;right:8px;width:auto;bottom:62px}
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <h1>Wired Sky</h1>
+  <p id="sub">A causal atlas of climate teleconnections, 1940 to 2024, and a test of whether climate models and AI weather models reproduce the wiring.</p>
+  <button id="tourbtn">&#9654;&nbsp; Take the two minute tour</button>
+  <a id="backlink" href="index.html">&larr; Back to the story</a>
+</header>
+
+<aside id="panel">
+  <button id="toggle" aria-label="Show or hide controls">&#9776;</button>
+  <div class="tabs" role="tablist">
+    <button data-mode="atlas" class="on">Atlas</button>
+    <button data-mode="play">Replay</button>
+    <button data-mode="time">Drift</button>
+    <button data-mode="model">Models</button>
+  </div>
+  <div class="seg" id="viewseg">
+    <button data-view="map" class="on">World map</button>
+    <button data-view="globe">Globe</button>
+    <button data-view="layers">Four layers</button>
+  </div>
+
+  <div class="row" id="varchips"></div>
+
+  <div id="ctl-atlas">
+    <div class="row">
+      <span class="chip on" id="chip-tele">Long range only</span>
+      <span class="chip" id="chip-lag">Lagged only</span>
+    </div>
+    <label class="small" style="margin-top:8px"><span>Minimum bootstrap frequency</span><span id="bootv">0.50</span></label>
+    <input type="range" id="boot" min="0" max="1" step="0.05" value="0.5">
+  </div>
+
+  <div id="ctl-play" style="display:none">
+    <div class="row" id="layerchips"></div>
+    <div class="row" style="margin-top:8px;flex-wrap:nowrap">
+      <button id="playbtn" aria-label="Play or pause">&#9654;</button>
+      <input type="range" id="scrub" min="0" max="1019" step="1" value="0" aria-label="Month">
+    </div>
+    <label class="small" style="margin-top:6px"><span>Speed</span><span id="speedv"></span></label>
+    <input type="range" id="speed" min="1" max="24" step="1" value="6">
+  </div>
+
+  <div id="ctl-time" style="display:none">
+    <label class="small"><span>30 year window</span><span id="winv"></span></label>
+    <input type="range" id="win" min="0" max="11" step="1" value="0">
+    <p class="muted" style="margin:6px 0 0;font-size:12px">Arc width follows the strength of each atlas link inside the window. Links that pass the drift test are drawn brighter.</p>
+  </div>
+
+  <div id="ctl-model" style="display:none">
+    <select id="model"></select>
+    <div class="row" style="margin-top:8px"><span class="chip" id="chip-ocean">Ocean and atmosphere links only</span></div>
+    <div class="card" id="score" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="info"></div>
+  <div id="list"></div>
+</aside>
+
+<div id="date"></div>
+<div id="tour">
+  <div class="prog"><i id="tbar"></i></div>
+  <div class="step" id="tstep"></div>
+  <h2 id="ttitle"></h2>
+  <p id="ttext"></p>
+  <div class="ctl"><button id="tprev">Back</button><button id="tnext" class="main">Next</button><button id="tpause">Pause</button><span class="sp"></span><button id="texit">Exit tour</button></div>
+</div>
+<div id="legend"></div>
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+(async function(){
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const COL = {sst:css('--sst'), zg:css('--zg'), t2m:css('--t2m'), pr:css('--pr')};
+  const POS = css('--pos'), NEG = css('--neg'), WARM = new THREE.Color(css('--warm')), COOL = new THREE.Color(css('--cool'));
+  const [D, LAND] = await Promise.all([fetch('data/wired.json').then(r=>r.json()), fetch('data/land.json').then(r=>r.json())]);
+  const nodes = D.nodes, byId = Object.fromEntries(nodes.map((n,i)=>[n.id,i])), F = D.facts, NN = nodes.length, NT = D.play.nt, NC = 2592;
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const tIndex = (y,m) => (y-D.play.y0)*12 + m-1;
+  const state = {mode:'atlas', view:'map', vars:{sst:true,zg:true,t2m:true,pr:true}, tele:true, lagOnly:false, boot:0.5, win:0,
+    model: D.audit.models['NeuralGCM'] ? 'NeuralGCM' : Object.keys(D.audit.models)[0], oceanOnly:false, sel:null, focus:null,
+    layer:'sst', t:tIndex(1997,1), playing:false, speed:6, range:null};
+
+  // ---------- scene
+  const stage = $('stage');
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  const PR = Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(PR);
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05070d);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  camera.position.set(0, 0, 5);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false; controls.minDistance = 1.6; controls.maxDistance = 14; controls.enableDamping = true;
+  controls.autoRotate = false; controls.autoRotateSpeed = 0.35;
+  let userMoved = false;
+  controls.addEventListener('start', ()=>{ controls.autoRotate = false; userMoved = true; fly = null; });
+
+  let composer = null, fxaa = null;
+  try {
+    if(THREE.EffectComposer && THREE.UnrealBloomPass){
+      composer = new THREE.EffectComposer(renderer);
+      composer.addPass(new THREE.RenderPass(scene, camera));
+      composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(2,innerWidth), Math.max(2,innerHeight)), 0.42, 0.5, 0.34));
+      if(THREE.FXAAShader){ fxaa = new THREE.ShaderPass(THREE.FXAAShader); composer.addPass(fxaa); }
+    }
+  } catch(e){ composer = null; }
+
+  { const sp = [];
+    for(let i=0;i<2400;i++){ const u = Math.random()*2-1, th = Math.random()*6.2832, s = Math.sqrt(1-u*u); sp.push(70*s*Math.cos(th), 70*u, 70*s*Math.sin(th)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sp,3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({color:0x8fa6cf, size:1.2, sizeAttenuation:false, transparent:true, opacity:.5}))); }
+
+  const world = new THREE.Group(); scene.add(world);
+  const layersG = new THREE.Group(); layersG.visible = false; scene.add(layersG);
+  const LOFF = -0.2;                                      // the stack sits a little low, clear of the title
+  const V = (lat, lon, r=1) => { const a = lat*Math.PI/180, l = lon*Math.PI/180;
+    return new THREE.Vector3(-Math.cos(l)*Math.cos(a)*r, Math.sin(a)*r, Math.sin(l)*Math.cos(a)*r); };
+  // the four-layer view: flat maps stacked ocean, rain, land, pressure, with the Pacific in the middle
+  const LAY = ['sst','pr','t2m','zg'], LW = 3.4, LD = 1.7, GAP = 0.62;
+  const layY = v => (LAY.indexOf(v)-1.5)*GAP + LOFF;
+  const LX = lon => (((lon-30+720)%360)/360-0.5)*LW;
+  const LP = (v, lat, lon) => new THREE.Vector3(LX(lon), layY(v)+0.008, -(lat/180)*LD);
+  // the flat world map: Equal Earth projection with the Pacific in the middle
+  const mapG = new THREE.Group(); scene.add(mapG);
+  const MC = 210, MS = 0.665, rel = lon => ((lon-MC+540)%360)-180;
+  function EEl(lat, l){ const th = Math.asin(Math.sqrt(3)/2*Math.sin(lat*Math.PI/180)), t2 = th*th, t6 = t2*t2*t2;
+    return [MS*2*Math.sqrt(3)*(l*Math.PI/180)*Math.cos(th)/(3*(9*0.003796*t6*t2 + 7*0.000893*t6 - 3*0.081106*t2 + 1.340264)),
+            MS*th*(1.340264 - 0.081106*t2 + t6*(0.000893 + 0.003796*t2))]; }
+  const MP = (lat, lon, z=0.012) => { const [x,y] = EEl(lat, rel(lon)); return new THREE.Vector3(x,y,z); };
+  const lobe = (n,k) => k ? {lat:n.lat2, lon:n.lon2} : n;
+  const pos = (n,k) => { const q = lobe(n,k); return state.view==='globe' ? V(q.lat,q.lon,1.006) : state.view==='map' ? MP(q.lat,q.lon) : LP(n.var,q.lat,q.lon); };
+  const nodeOn = n => state.vars[n.var] && (state.mode!=='model' || n.var!=='pr');
+
+  // globe surface with a paintable texture
+  const TW = 1024, TH = 512;
+  const tex = document.createElement('canvas'); tex.width = TW; tex.height = TH;
+  const tctx = tex.getContext('2d'); tctx.imageSmoothingEnabled = true;
+  const texture = new THREE.CanvasTexture(tex); texture.wrapS = THREE.RepeatWrapping;
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshBasicMaterial({map:texture}));
+  world.add(globe);
+  const small = document.createElement('canvas'); small.width = 72; small.height = 36;
+  const sctx = small.getContext('2d'), simg = sctx.createImageData(72,36);
+  function paintCells(value, cpos, cneg, gain){          // value(k) in -1..1 for cell k (row 0 = south)
+    const d = simg.data;
+    for(let j=0;j<36;j++) for(let i=0;i<72;i++){
+      const v = value((35-j)*72+i), a = Math.min(1, Math.abs(v)*gain), c = v>=0?cpos:cneg, o = (j*72+i)*4;
+      d[o] = 7+c.r*215*a; d[o+1] = 12+c.g*215*a; d[o+2] = 22+c.b*215*a; d[o+3] = 255; }
+    sctx.putImageData(simg,0,0); tctx.drawImage(small,0,0,TW,TH); texture.needsUpdate = true;
+  }
+  function paintBlank(){ tctx.fillStyle = '#070c16'; tctx.fillRect(0,0,TW,TH); texture.needsUpdate = true; }
+  paintBlank();
+
+  // soft footprints of the regions, added on top of the surface
+  function footprint(filter){
+    const acc = new Float32Array(NC*4);
+    for(const n of nodes){ if(!filter(n)) continue; const p = D.patterns[n.id], c = new THREE.Color(COL[n.var]);
+      for(let k=0;k<NC;k++){ const v = p[k]/100, a = v>0 ? (v-0.55)/0.45 : 0.5*(-v-0.55)/0.45; if(a<=0) continue;
+        acc[k*4]+=c.r*a; acc[k*4+1]+=c.g*a; acc[k*4+2]+=c.b*a; acc[k*4+3]+=a; } }
+    const cv = document.createElement('canvas'); cv.width = 72; cv.height = 36;
+    const cx = cv.getContext('2d'), img = cx.createImageData(72,36);
+    for(let j=0;j<36;j++) for(let i=0;i<72;i++){ const k = ((35-j)*72+i)*4, o = (j*72+i)*4, a = acc[k+3]; if(a<=0) continue;
+      img.data[o] = 255*acc[k]/a; img.data[o+1] = 255*acc[k+1]/a; img.data[o+2] = 255*acc[k+2]/a; img.data[o+3] = 255*Math.min(1,a)*0.3; }
+    cx.putImageData(img,0,0); return cv;
+  }
+  const fpc = document.createElement('canvas'); fpc.width = TW; fpc.height = TH;
+  const fpx = fpc.getContext('2d'); fpx.imageSmoothingEnabled = true;
+  const fpTex = new THREE.CanvasTexture(fpc); fpTex.wrapS = THREE.RepeatWrapping;
+  const fpMesh = new THREE.Mesh(new THREE.SphereGeometry(1.0012, 96, 64), new THREE.MeshBasicMaterial({map:fpTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+  world.add(fpMesh);
+
+  // map surface: the same two textures, on a mesh bent into the projection
+  { const nx = 180, ny = 90, P = [], UV = [], IX = [];
+    for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ const lat = 90-j*180/ny, l = -180+i*360/nx, [x,y] = EEl(lat,l); P.push(x,y,0); UV.push((MC+l)/360, (lat+90)/180); }
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a = j*(nx+1)+i, b = a+1, c = a+nx+1, d = c+1; IX.push(a,c,b, b,c,d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV,2)); g.setIndex(IX);
+    mapG.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({map:texture})));
+    const over = new THREE.Mesh(g, new THREE.MeshBasicMaterial({map:fpTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending})); over.position.z = 0.002; mapG.add(over);
+    mapG.userData.over = over;
+    const line = (pts, color, op) => { const q = []; for(let k=0;k<pts.length-1;k++){ const a = pts[k], b = pts[k+1]; if(!a || !b) continue; q.push(a[0],a[1],0.004, b[0],b[1],0.004); }
+      const lgm = new THREE.BufferGeometry(); lgm.setAttribute('position', new THREE.Float32BufferAttribute(q,3)); mapG.add(new THREE.LineSegments(lgm, new THREE.LineBasicMaterial({color, transparent:true, opacity:op}))); };
+    const coast = [];
+    for(const ring of LAND){ let pl = null; for(const [lon,lat] of ring){ const l = rel(lon); if(pl!==null && Math.abs(l-pl)>180) coast.push(null); coast.push(EEl(lat,l)); pl = l; } coast.push(null); }
+    line(coast, 0x50699a, .95);
+    const grat = []; for(let lat=-60; lat<=60; lat+=30){ for(let l=-180; l<=180; l+=3) grat.push(EEl(lat,l)); grat.push(null); }
+    for(let l=-150; l<=150; l+=30){ for(let lat=-90; lat<=90; lat+=3) grat.push(EEl(lat,l)); grat.push(null); }
+    line(grat, 0x18243d, .8);
+    const edge = []; for(let lat=-90; lat<=90; lat+=2) edge.push(EEl(lat,-180)); for(let l=-180; l<=180; l+=4) edge.push(EEl(90,l));
+    for(let lat=90; lat>=-90; lat-=2) edge.push(EEl(lat,180)); for(let l=180; l>=-180; l-=4) edge.push(EEl(-90,l));
+    line(edge, 0x3a5380, .9); }
+
+  // glow, land outlines, graticule
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(1.09, 64, 48), new THREE.ShaderMaterial({
+    side:THREE.BackSide, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false,
+    vertexShader:'varying vec3 n; void main(){ n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:'varying vec3 n; void main(){ float i=pow(0.72-dot(n,vec3(0.,0.,1.)),3.2); gl_FragColor=vec4(0.26,0.46,0.9,1.)*i; }'}));
+  world.add(glow);
+  const seg = [];
+  for(const ring of LAND) for(let i=0;i<ring.length-1;i++){ const a=V(ring[i][1],ring[i][0],1.002), b=V(ring[i+1][1],ring[i+1][0],1.002); seg.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg,3));
+  world.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0x50699a, transparent:true, opacity:.95})));
+  const gr = [];
+  for(let lat=-60; lat<=60; lat+=30) for(let lon=0; lon<360; lon+=3){ const a=V(lat,lon,1.001), b=V(lat,lon+3,1.001); gr.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  for(let lon=0; lon<360; lon+=30) for(let lat=-87; lat<87; lat+=3){ const a=V(lat,lon,1.001), b=V(lat+3,lon,1.001); gr.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gr,3));
+  world.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({color:0x18243d, transparent:true, opacity:.8})));
+
+  // layer planes
+  const planes = {};
+  LAY.forEach((v,k)=>{ const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const tx = new THREE.CanvasTexture(cv);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(LW, LD), new THREE.MeshBasicMaterial({map:tx, transparent:true, depthWrite:false, side:THREE.DoubleSide}));
+    m.rotation.x = -Math.PI/2; m.position.y = layY(v); m.renderOrder = k; layersG.add(m); planes[v] = {cv, tx, m}; });
+  function drawPlane(v){
+    const {cv, tx, m} = planes[v], c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    m.visible = state.vars[v] && (state.mode!=='model' || v!=='pr');
+    c.clearRect(0,0,w,h); c.fillStyle = 'rgba(9,15,29,0.78)'; c.fillRect(0,0,w,h);
+    const f = footprint(n=>n.var===v), off = -30/360*w;
+    c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'lighter'; c.drawImage(f,off,0,w,h); c.drawImage(f,off+w,0,w,h); c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = 'rgba(135,165,220,0.95)'; c.lineWidth = 1.6; c.beginPath();
+    for(const ring of LAND){ let px = null; for(const [lon,lat] of ring){ const x = (((lon-30+720)%360)/360)*w, y = (90-lat)/180*h;
+      if(px!==null && Math.abs(x-px)<w/2) c.lineTo(x,y); else c.moveTo(x,y); px = x; } }
+    c.stroke();
+    c.strokeStyle = COL[v]; c.globalAlpha = .55; c.lineWidth = 3; c.strokeRect(1.5,1.5,w-3,h-3); c.globalAlpha = 1;
+    c.fillStyle = COL[v]; c.font = '600 27px "Segoe UI", system-ui, sans-serif'; c.fillText(D.vars[v], 18, h-18);
+    tx.needsUpdate = true;
+  }
+  function paintFootprints(){
+    fpx.clearRect(0,0,TW,TH); fpx.drawImage(footprint(nodeOn),0,0,TW,TH); fpTex.needsUpdate = true;
+    LAY.forEach(drawPlane);
+  }
+
+  // nodes (one small mesh per lobe, in both views)
+  const globeNodes = [], layerNodes = [], mapNodes = [], mapLabels = [];
+  nodes.forEach((n,i)=>{
+    const mk = (parent, list, p, r, op) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({color:COL[n.var], transparent:true, opacity:op}));
+      m.position.copy(p); m.userData.i = i; m.userData.r = 1; parent.add(m); list.push(m); return m; };
+    mk(world, globeNodes, V(n.lat,n.lon,1.006), 0.0125, 1);
+    mk(layersG, layerNodes, LP(n.var,n.lat,n.lon), 0.02, 1);
+    mk(mapG, mapNodes, MP(n.lat,n.lon), 0.015, 1);
+    if(n.lat2!=null){ mk(world, globeNodes, V(n.lat2,n.lon2,1.006), 0.008, .6).userData.second = true;
+      mk(layersG, layerNodes, LP(n.var,n.lat2,n.lon2), 0.013, .6).userData.second = true;
+      mk(mapG, mapNodes, MP(n.lat2,n.lon2), 0.0095, .6).userData.second = true; }
+    if(n.short){ const c = document.createElement('canvas'), font = '600 30px "Segoe UI", system-ui, sans-serif'; let x = c.getContext('2d'); x.font = font;
+      const w = Math.ceil(x.measureText(n.short).width)+18; c.width = w; c.height = 46; x = c.getContext('2d'); x.font = font; x.textBaseline = 'middle';
+      x.shadowColor = '#05070d'; x.shadowBlur = 9; x.fillStyle = '#eef2fa'; x.fillText(n.short, 9, 23); x.fillText(n.short, 9, 23);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, depthTest:false}));
+      sp.scale.set(0.072*w/46, 0.072, 1); sp.center.set(0, 0.5); sp.position.copy(MP(n.lat,n.lon,0.05)).add(new THREE.Vector3(0.03,0.045,0)); sp.renderOrder = 20; sp.userData.i = i;
+      mapG.add(sp); mapLabels.push(sp); }
+  });
+
+  // arcs
+  const arcGroup = new THREE.Group(); arcGroup.renderOrder = 10; scene.add(arcGroup);
+  let pulses = null, arcs = [];
+  function curveFor(l){
+    const a = nodes[l.s], b = nodes[l.d], p1 = pos(a,l.pa), p2 = pos(b,l.pb);
+    if(state.view==='globe'){
+      const va = p1.clone().normalize(), vb = p2.clone().normalize(), ang = va.angleTo(vb), h = 0.025 + 0.26*ang/Math.PI, pts = [];
+      for(let k=0;k<=48;k++){ const t = k/48, p = va.clone().lerp(vb,t).normalize(); p.multiplyScalar(1.006 + h*Math.sin(Math.PI*t)); pts.push(p); }
+      return new THREE.CatmullRomCurve3(pts);
+    }
+    if(state.view==='map'){
+      const qa = lobe(a,l.pa), qb = lobe(b,l.pb), la = rel(qa.lon), lb = rel(qb.lon);
+      const bow = (p,q) => { const m = p.clone().add(q).multiplyScalar(.5), d = p.distanceTo(q), nrm = new THREE.Vector3(-(q.y-p.y), q.x-p.x, 0).normalize();
+        m.add(nrm.multiplyScalar(0.17*d*(nrm.y>=0?1:-1))); m.z = 0.03+0.04*d; return new THREE.QuadraticBezierCurve3(p,m,q); };
+      if(Math.abs(la-lb)<=180) return bow(p1,p2);
+      // the short way crosses the edge of the map: leave by one edge and come back in at the other
+      const ml = (qa.lat+qb.lat)/2, sa = la>0 ? 180 : -180, e1 = EEl(ml,sa), e2 = EEl(ml,-sa);
+      const A = bow(p1, new THREE.Vector3(e1[0],e1[1],0.012)), B = bow(new THREE.Vector3(e2[0],e2[1],0.012), p2);
+      return {parts:[A,B], getPoint(u){ return u<.5 ? A.getPoint(u*2) : B.getPoint(u*2-1); }};
+    }
+    const mid = p1.clone().add(p2).multiplyScalar(.5), d = p1.distanceTo(p2);
+    if(a.var===b.var) mid.y += 0.06 + 0.17*d; else mid.z += 0.16;
+    return new THREE.QuadraticBezierCurve3(p1, mid, p2);
+  }
+  function tube(curve, w, directed){
+    const parts = curve.parts || [curve];
+    const geos = parts.map((c,pi)=>{ const g = new THREE.TubeGeometry(c, 48, w, 6, false), n = g.attributes.position.count, col = new Float32Array(n*3);
+      for(let i=0;i<n;i++){ const u = (Math.floor(i/7)/48+pi)/parts.length, r = directed ? 0.3+0.7*u*u : 0.55+0.45*Math.sin(Math.PI*u); col[i*3] = col[i*3+1] = col[i*3+2] = r; }
+      g.setAttribute('color', new THREE.BufferAttribute(col,3)); return g; });
+    if(geos.length===1) return geos[0];
+    const P = [], C = [], IX = []; let off = 0;
+    for(const g of geos){ for(const v of g.attributes.position.array) P.push(v); for(const v of g.attributes.color.array) C.push(v);
+      for(const k of g.index.array) IX.push(k+off); off += g.attributes.position.count; g.dispose(); }
+    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(P,3)); m.setAttribute('color', new THREE.Float32BufferAttribute(C,3)); m.setIndex(IX); return m;
+  }
+  function drawArcs(links){
+    while(arcGroup.children.length){ const c = arcGroup.children.pop(); c.geometry.dispose(); c.material.dispose(); }
+    arcs = links;
+    const pp = [], pc = [], scale = state.view==='globe' ? 1 : state.view==='map' ? 1.35 : 1.5;
+    for(const l of links){
+      l.curve = curveFor(l);
+      const mat = new THREE.MeshBasicMaterial({color:l.color, vertexColors:true, transparent:true, opacity:l.a, blending:THREE.AdditiveBlending, depthWrite:false});
+      const mesh = new THREE.Mesh(tube(l.curve, l.w*scale, l.lag>0), mat); mesh.userData.link = l; mesh.renderOrder = 10; arcGroup.add(mesh); l.mesh = mesh;
+      if(l.lag>0){ l.pulse = pp.length/3; const c = new THREE.Color(l.color);
+        for(const k of [1, .55, .28]){ pp.push(0,0,0); pc.push(c.r*k+(1-c.r)*k*.5, c.g*k+(1-c.g)*k*.5, c.b*k+(1-c.b)*k*.5); } }
+    }
+    if(pulses){ scene.remove(pulses); pulses.geometry.dispose(); pulses.material.dispose(); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pp,3)); g.setAttribute('color', new THREE.Float32BufferAttribute(pc,3));
+    pulses = new THREE.Points(g, new THREE.PointsMaterial({size:0.03*scale, vertexColors:true, transparent:true, opacity:.95, blending:THREE.AdditiveBlending, depthWrite:false}));
+    pulses.renderOrder = 11; scene.add(pulses);
+  }
+
+  // ---------- replay data
+  const fields = {}; let series = null, loading = null;
+  function loadPlay(){
+    if(!loading){ const keys = Object.keys(D.play.layers);
+      loading = Promise.all([fetch('data/series.bin').then(r=>r.arrayBuffer()), ...keys.map(k=>fetch('data/'+D.play.layers[k].file).then(r=>r.arrayBuffer()))])
+        .then(([s, ...fs])=>{ series = new Int8Array(s); keys.forEach((k,i)=>fields[k] = new Int8Array(fs[i])); }); }
+    return loading;
+  }
+  const act = (i,t) => series ? series[Math.max(0,Math.min(NT-1,t))*NN+i]/D.play.series_scale : 0;
+  function paintField(tf){
+    const A = fields[state.layer]; if(!A) return;
+    const t0 = Math.max(0,Math.min(NT-1,Math.floor(tf))), fr = tf-t0, t1 = Math.min(NT-1,t0+1), o0 = t0*NC, o1 = t1*NC;
+    paintCells(k => ((1-fr)*A[o0+k]+fr*A[o1+k])/127, WARM, COOL, 1.25);
+  }
+  function showDate(){
+    const t = Math.max(0,Math.min(NT-1,Math.floor(state.t))), L = D.play.layers[state.layer];
+    $('date').innerHTML = `${MON[t%12]} ${D.play.y0+Math.floor(t/12)}<small>${L.label} against normal: <span style="color:${css('--warm')}">${L.hi}</span> or <span style="color:${css('--cool')}">${L.lo}</span></small>`;
+  }
+  function animateReplay(){                               // arcs light up when the region at their tail is far from normal
+    const t = Math.floor(state.t);
+    for(const l of arcs){ let a, sign;
+      if(l.lag>0){ const x = act(l.s, t-l.lag); a = Math.min(1, Math.abs(x)/1.8); sign = x*l.val; }
+      else { const p = act(l.s,t)*act(l.d,t)*Math.sign(l.val); a = p>0 ? Math.min(1, Math.sqrt(p)/1.6) : 0; sign = act(l.s,t); }
+      l.live = a*a; l.mesh.material.opacity = (0.04+0.96*l.live)*l.dim; l.mesh.material.color.copy(sign>=0 ? WARM : COOL); }
+    const list = state.view==='globe' ? globeNodes : state.view==='map' ? mapNodes : layerNodes;
+    for(const m of list){ const s = 1+Math.min(2.2, Math.abs(act(m.userData.i,t)))*0.55; m.scale.setScalar(s); }
+  }
+
+  // ---------- which links are on screen
+  const vis = l => state.vars[nodes[l.s].var] && state.vars[nodes[l.d].var];
+  function currentLinks(){
+    let out = [];
+    if(state.mode==='atlas'){
+      out = D.atlas.links.filter(l => vis(l) && (!state.tele || l.tele) && (!state.lagOnly || l.lag>0) && (l.boot==null || l.boot>=state.boot))
+        .map(l => ({...l, color:l.val>0?POS:NEG, w:(0.0018+0.007*Math.min(1,Math.abs(l.val)*2))*(l.lag>0?1.25:0.75), a:(0.3+0.5*(l.boot??1))*(l.lag>0?1:0.55), note:`found again in ${Math.round(100*(l.boot??1))} percent of resampled records`}));
+    } else if(state.mode==='play'){
+      out = D.atlas.links.filter(l => vis(l) && (l.tele || l.lag>0) && (l.boot==null || l.boot>=0.5))
+        .map(l => ({...l, color:POS, w:0.002+0.008*Math.min(1,Math.abs(l.val)*2), a:0.9, note:'lights up when the region at its tail is far from normal'}));
+    } else if(state.mode==='time'){
+      out = D.windows.links.filter(l => vis(l) && l.tele).map(l => { const v = l.vals[state.win];
+        return {...l, val:v, color:v>0?POS:NEG, w:0.0012+0.012*Math.min(.6,Math.abs(v)), a:l.fdr?0.95:0.35, note:(l.fdr?'passes the drift test, ':'')+`slope ${l.slope>=0?'+':''}${l.slope.toFixed(3)} per decade, p ${l.p.toFixed(4)}`}; })
+        .filter(l => Math.abs(l.val) > 0.02);
+    } else {
+      const m = D.audit.models[state.model], key = l => l.s+'|'+l.d+'|'+l.lag;
+      const ok = l => vis(l) && (!state.oceanOnly || nodes[l.s].var==='sst' || nodes[l.d].var==='sst');
+      const E = new Map(D.audit.era5.map(l=>[key(l),l])), M = new Map(m.links.map(l=>[key(l),l]));
+      for(const [k,l] of E){ if(!ok(l)) continue; const hit = M.get(k);
+        out.push({...l, color:hit?css('--both'):css('--real'), w:hit?0.0042:0.003, a:hit?0.85:0.62, cls:hit?'both':'real', note:hit?`in ERA5 and in ${Math.round(hit.share*100)} percent of the model's runs`:'in ERA5, absent from most of the model\'s runs'}); }
+      for(const [k,l] of M){ if(E.has(k) || !ok(l)) continue;
+        out.push({...l, color:css('--model'), w:0.003, a:0.55, cls:'model', note:`in ${Math.round(l.share*100)} percent of the model's runs, not in ERA5`}); }
+    }
+    for(const l of out){ l.dim = 1;
+      if(state.sel!=null && l.s!==state.sel && l.d!==state.sel) l.dim = 0.1;
+      if(state.focus){ if(state.focus(l)){ l.w *= 1.9; l.a = Math.min(1, l.a*1.5); } else l.dim = Math.min(l.dim, 0.07); }
+      l.a *= l.dim; }
+    return out;
+  }
+
+  const fmtNode = n => n.name;
+  function refresh(){
+    world.visible = state.view==='globe'; layersG.visible = state.view==='layers'; mapG.visible = state.view==='map';
+    paintFootprints();
+    fpMesh.material.opacity = mapG.userData.over.material.opacity = state.mode==='play' ? 0.18 : (state.sel!=null ? 0.25 : 1);
+    const links = currentLinks(); drawArcs(links);
+    globeNodes.concat(layerNodes, mapNodes).forEach(m=>{ m.visible = nodeOn(nodes[m.userData.i]); m.scale.setScalar(1); });
+    mapLabels.forEach(m=>{ m.visible = nodeOn(nodes[m.userData.i]); });
+    const sel = state.sel!=null ? nodes[state.sel] : null;
+    if(state.mode==='play'){ paintField(state.t); showDate(); animateReplay(); }
+    else if(sel){ const p = D.patterns[sel.id]; paintCells(k=>p[k]/100, new THREE.Color(COL[sel.var]), new THREE.Color(NEG), 0.9); }
+    else paintBlank();
+    $('date').style.display = state.mode==='play' ? 'block' : 'none';
+    let h = '';
+    if(state.mode==='atlas'){ const s = D.atlas.summary;
+      h = `<h3>ERA5, 1940 to 2024</h3><div class="muted">${s.n_links} links among ${NN} regions. ${(100*s.share_tele).toFixed(0)} percent are longer than local correlation explains. Showing ${links.length}.</div>`;
+    } else if(state.mode==='play'){
+      h = `<h3>Replay the record</h3><div class="muted">The surface shows the real ${D.play.layers[state.layer].label.toLowerCase()} for each month. An arc lights up when the region at its tail is far from normal, in the colour of the push it gives. Dots swell with their region.</div>`;
+    } else if(state.mode==='time'){ const s = D.windows.summary;
+      h = `<h3>Is the wiring changing?</h3><div class="muted">${s.n_fdr10} of ${s.n_links} links change more than a stationary climate would produce (false discovery rate 0.1). Window ${D.windows.labels[state.win]}.</div>`;
+    } else { const m = D.audit.models[state.model];
+      const nb = links.filter(l=>l.cls==='both').length, nm = links.filter(l=>l.cls==='real').length, ni = links.filter(l=>l.cls==='model').length;
+      h = `<h3>${state.model} against ERA5, 1979 to 2014</h3><div class="muted">${nb} in both, ${nm} in ERA5 only, ${ni} in the model only. Model links are those found in at least half of its runs.</div>`;
+      $('score').innerHTML = `<div class="row" style="justify-content:space-between"><div><div class="muted">distance to ERA5</div><div class="big">${m.f1_cross.toFixed(2)}</div></div>
+        <div><div class="muted">own noise floor</div><div class="big">${m.f1_self.toFixed(2)}</div></div>
+        <div><div class="muted">excess</div><div class="big">${m.f1_excess>=0?'+':''}${m.f1_excess.toFixed(2)}</div></div></div>
+        <div class="muted" style="margin-top:6px">${m.kind==='AI'?'AI emulator':'Physical model'}, ${m.members} runs, ${m.n_ocean} ocean and atmosphere links per run against ${F.era5_ocean_links} in ERA5. Two runs of the same model already differ by the noise floor, so only the excess counts against it.</div>`;
+    }
+    if(sel && state.mode!=='play') h += `<div style="margin-top:6px"><b style="color:${COL[sel.var]}">${fmtNode(sel)}</b><br><span class="muted">${D.vars[sel.var]} region. ${state.view==='layers'?'':'Its pattern is painted on the '+(state.view==='map'?'map':'globe')+'. '}Click empty space to clear.</span></div>`;
+    $('info').innerHTML = h;
+    const shown = (sel ? links.filter(l=>l.s===state.sel||l.d===state.sel) : links.filter(l=>l.dim>0.5)).slice().sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).slice(0,60);
+    $('list').innerHTML = shown.map(l=>`<div class="l" title="${l.note||''}"><span class="dot" style="background:${l.color}"></span><span class="n">${nodes[l.s].name} <span class="muted">${l.lag>0?'&rarr;':'&harr;'}</span> ${nodes[l.d].name}</span><span class="v">${l.val>=0?'+':''}${l.val.toFixed(2)}<br>${l.lag>0?l.lag+' mo later':'same month'}</span></div>`).join('') || '<div class="muted">No links match these filters.</div>';
+    const vl = Object.keys(COL).map(v=>`<span><i class="dot" style="background:${COL[v]}"></i>${D.vars[v]}</span>`).join('');
+    $('legend').innerHTML = vl + (state.mode==='model'
+      ? `<span><i class="bar" style="background:${css('--both')}"></i>in both</span><span><i class="bar" style="background:${css('--real')}"></i>in ERA5 only</span><span><i class="bar" style="background:${css('--model')}"></i>in the model only</span>`
+      : state.mode==='play' ? `<span>arcs brighten from cause to effect</span>`
+      : `<span><i class="bar" style="background:${POS}"></i>move together</span><span><i class="bar" style="background:${NEG}"></i>move in opposition</span><span>arcs brighten from cause to effect</span>`);
+  }
+
+  // ---------- controls
+  function syncUI(){
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on', x.dataset.mode===state.mode));
+    for(const m of ['atlas','play','time','model']) $('ctl-'+m).style.display = m===state.mode ? '' : 'none';
+    document.querySelectorAll('#viewseg button').forEach(x=>{ x.classList.toggle('on', x.dataset.view===state.view); x.disabled = state.mode==='play' && x.dataset.view==='layers'; });
+    document.querySelectorAll('#varchips .chip').forEach(c=>c.classList.toggle('on', state.vars[c.dataset.v]));
+    document.querySelectorAll('#layerchips .chip').forEach(c=>c.classList.toggle('on', state.layer===c.dataset.v));
+    $('chip-tele').classList.toggle('on', state.tele); $('chip-lag').classList.toggle('on', state.lagOnly); $('chip-ocean').classList.toggle('on', state.oceanOnly);
+    $('boot').value = state.boot; $('bootv').textContent = state.boot.toFixed(2);
+    $('win').value = state.win; $('winv').textContent = D.windows.labels[state.win];
+    $('model').value = state.model;
+    $('scrub').value = Math.floor(state.t); $('speed').value = state.speed; $('speedv').textContent = state.speed+' months a second';
+    $('playbtn').innerHTML = state.playing ? '&#10073;&#10073;' : '&#9654;';
+  }
+  function setMode(m){ state.mode = m; if(m==='play'){ if(state.view==='layers') setView('map', true); loadPlay().then(refresh); }
+    if(state.sel!=null && m==='model' && nodes[state.sel].var==='pr') state.sel = null; syncUI(); refresh(); }
+  function applyView(){ const v = state.view; controls.minDistance = v==='globe' ? 1.6 : v==='map' ? 0.9 : 2.2;
+    controls.enableRotate = v!=='map'; controls.enablePan = v==='map'; controls.target.set(0,0,0); }
+  function setView(v, quiet){ if(state.view===v) return; state.view = v; userMoved = false; fly = null; applyView();
+    if(v==='globe') camera.position.set(-0.4,0.5,1); camera.position.copy(homeCam()); if(!quiet){ syncUI(); refresh(); } }
+
+  Object.keys(COL).forEach(v=>{ const c = document.createElement('span'); c.className = 'chip on'; c.dataset.v = v; c.innerHTML = `<i class="dot" style="background:${COL[v]}"></i>${D.vars[v]}`;
+    c.onclick = ()=>{ state.vars[v] = !state.vars[v]; syncUI(); refresh(); }; $('varchips').appendChild(c); });
+  Object.keys(D.play.layers).forEach(v=>{ const c = document.createElement('span'); c.className = 'chip'; c.dataset.v = v; c.textContent = D.play.layers[v].label;
+    c.onclick = ()=>{ state.layer = v; syncUI(); refresh(); }; $('layerchips').appendChild(c); });
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick = ()=>{ endTour(); setMode(b.dataset.mode); });
+  document.querySelectorAll('#viewseg button').forEach(b=>b.onclick = ()=>{ endTour(); setView(b.dataset.view, true); syncUI(); refresh(); });
+  const tog = (id,key)=>{ $(id).onclick = ()=>{ state[key] = !state[key]; syncUI(); refresh(); }; };
+  tog('chip-tele','tele'); tog('chip-lag','lagOnly'); tog('chip-ocean','oceanOnly');
+  $('boot').oninput = e=>{ state.boot = +e.target.value; syncUI(); refresh(); };
+  $('win').max = D.windows.labels.length-1;
+  $('win').oninput = e=>{ state.win = +e.target.value; syncUI(); refresh(); };
+  $('scrub').max = NT-1;
+  $('scrub').oninput = e=>{ state.t = +e.target.value; state.range = null; paintField(state.t); showDate(); animateReplay(); };
+  $('speed').oninput = e=>{ state.speed = +e.target.value; syncUI(); };
+  $('playbtn').onclick = ()=>{ state.playing = !state.playing; if(state.playing && state.t>=NT-2) state.t = 0; syncUI(); };
+  const sel = $('model');
+  for(const kind of ['AI','physical']){ const og = document.createElement('optgroup'); og.label = kind==='AI' ? 'AI emulators' : 'Physical climate models (CMIP6 AMIP)';
+    Object.entries(D.audit.models).filter(([,m])=>m.kind===kind).sort((a,b)=>a[1].f1_excess-b[1].f1_excess).forEach(([k,m])=>{ const o = document.createElement('option'); o.value = k; o.textContent = `${k}  (excess ${m.f1_excess>=0?'+':''}${m.f1_excess.toFixed(2)})`; og.appendChild(o); }); sel.appendChild(og); }
+  sel.onchange = ()=>{ state.model = sel.value; refresh(); };
+  $('toggle').onclick = ()=>$('panel').classList.toggle('closed');
+
+  // ---------- camera
+  const fit = {globe:4, layers:5, map:5};
+  let fly = null;
+  const camDir = (lat,lon) => V(lat,lon,1);
+  function homeCam(){ if(state.view==='map') return new THREE.Vector3(0, 0, fit.map);
+    if(state.view==='layers') return new THREE.Vector3(0, 0.44, 0.9).normalize().multiplyScalar(fit.layers);
+    const d = camera.position.clone(); if(d.lengthSq()<1e-6 || Math.abs(d.clone().normalize().y)>0.97) d.set(-0.4,0.5,1); return d.normalize().multiplyScalar(fit.globe); }
+  function flyTo(to, ms=1700){ controls.autoRotate = false; fly = {from:camera.position.clone(), to, t0:performance.now(), ms}; }
+  function size(){ const w = Math.max(2,innerWidth), h = Math.max(2,innerHeight); renderer.setSize(w,h); camera.aspect = w/h;
+    if(composer){ composer.setPixelRatio(PR); composer.setSize(w,h); if(fxaa) fxaa.material.uniforms.resolution.value.set(1/(w*PR), 1/(h*PR)); }
+    const wide = w>820, freeW = wide ? w-372 : w, freeH = wide ? h : h*0.56, tan = Math.tan(camera.fov*Math.PI/360);
+    const touring = document.body.classList.contains('touring');
+    camera.setViewOffset(w, h, wide?170:0, wide ? (touring ? h*0.13 : 0) : h*(touring ? 0.21 : 0.2), w, h);
+    fit.globe = 1.42*(h/Math.min(freeW*0.94, freeH))/tan;
+    fit.layers = Math.max(2.15*h/(freeW*tan), 1.62*(h/freeH)/tan);
+    fit.map = Math.max(1.93*h/(freeW*tan), 1.02*(h/freeH)/tan);
+    if(!userMoved && !fly) camera.position.copy(homeCam());
+    camera.updateProjectionMatrix(); }
+  addEventListener('resize', size); applyView(); size();
+
+  // ---------- guided tour
+  const pct = x => Math.round(100*x), f2 = x => x==null ? '?' : x.toFixed(2);
+  const pair = (a,b) => l => { const x = nodes[l.s].id, y = nodes[l.d].id; return (x===a&&y===b)||(x===b&&y===a); };
+  const tourModel = D.audit.models['NeuralGCM'] ? 'NeuralGCM' : Object.keys(D.audit.models)[0];
+  const base = {view:'map', vars:{sst:true,zg:true,t2m:true,pr:true}, sel:null, focus:null, playing:false, range:null, oceanOnly:false, boot:0.5};
+  const chapters = [
+    {title:'The ocean mostly listens',
+     text:()=>`Each arc is one region leading another by one to six months. Of ${F.n_lagged} such links, ${F.n_zg_sst} run from a pressure pattern (violet) to ocean temperature (blue) and ${F.n_sst_zg} run the other way. The weather pushes the sea surface around, and the sea remembers it a month later.`,
+     set:{mode:'atlas', tele:false, lagOnly:true, focus:l=>nodes[l.s].var==='zg' && nodes[l.d].var==='sst'}, cam:[38,200,0.92]},
+    {title:'El Nino reaches the north through rain',
+     text:()=>`The same links pulled apart into four layers. The El Nino region (ocean, bottom) has no direct link to the North Pacific pressure pattern (top). It is tied to rainfall over the central Pacific, and that rainfall is tied to the pressure pattern. The heating moves first and the wave in the atmosphere follows.`,
+     set:{mode:'atlas', view:'layers', tele:false, lagOnly:false, focus:l=>pair('sst01','pr01')(l)||pair('pr01','zg04')(l)}},
+    {title:'Watch it happen',
+     text:()=>`This is the real record from late 1996 to early 1999, the strongest El Nino of the century. The surface is ocean temperature against normal. An arc lights up when the region at its tail is far from normal.`,
+     set:{mode:'play', layer:'sst', t:tIndex(1996,10), range:[tIndex(1996,10), tIndex(1999,3)], playing:true, speed:4}, cam:[8,215,0.95]},
+    {title:'Hand a model the real ocean',
+     text:()=>`From 1979 to 2014 reality has ${F.era5_ocean_links} same-month links between an ocean region and the atmosphere (red). ${tourModel}, an AI weather model run with the real ocean, has almost none. That is the right answer: most of these links are the atmosphere driving the ocean, which a model with a fixed ocean cannot do. Physical models have ${F.phys_ocean_med.toFixed(1)} per run and AI models ${F.ai_ocean_med.toFixed(1)}.`,
+     set:{mode:'model', model:tourModel, oceanOnly:true}, cam:[42,235,1]},
+    {title:'One model reads the weather off the sea',
+     text:()=>`cBottle-1.3 is different. It has ${Math.round(F.cb_ocean)} such links per run (white where they match reality) and tracks the real atmosphere at r = ${f2(F.cb_r_train)} in its training years, where the others manage ${f2(F.other_r)}. After training that falls to ${f2(F.cb_r_test)}. It learned that warm water here goes with a pressure pattern there, and uses it as a cause.`,
+     set:{mode:'model', model:'cBottle-1.3', oceanOnly:true}, cam:[42,235,1]},
+    {title:'Nothing has changed since 1940',
+     text:()=>`Every link measured again in twelve 30 year windows. ${F.drift_n} of ${F.drift_m} change more than chance allows (bright), and they switch on around 1979, when satellites arrived. Drawn with a second set of regions, ${F.driftB_n} of ${F.driftB_m} do. That is the observing system changing, not the climate.`,
+     set:{mode:'time', win:0, sweep:true}, cam:[-48,290,1]},
+  ];
+  const tour = {on:false, i:0, auto:true, t0:0, dur:17000, sweep:false};
+  function showChapter(i){
+    tour.i = (i+chapters.length)%chapters.length; const c = chapters[tour.i];
+    Object.assign(state, base, {vars:{...base.vars}}, c.set); tour.sweep = !!c.set.sweep; delete state.sweep;
+    if(D.audit.models[state.model]===undefined) state.model = tourModel;
+    const go = ()=>{ applyView(); syncUI(); refresh();
+      const to = state.view==='layers' ? new THREE.Vector3(0.32,0.42,0.9).normalize().multiplyScalar(fit.layers) : state.view==='map' ? new THREE.Vector3(0,0,fit.map) : camDir(c.cam[0],c.cam[1]).multiplyScalar(fit.globe*c.cam[2]);
+      flyTo(to); userMoved = false; };
+    if(state.mode==='play') loadPlay().then(go); else go();
+    $('tstep').textContent = `${tour.i+1} of ${chapters.length}`; $('ttitle').textContent = c.title; $('ttext').textContent = c.text();
+    $('tnext').textContent = tour.i===chapters.length-1 ? 'Start over' : 'Next';
+    tour.t0 = performance.now();
+  }
+  function startTour(){ tour.on = true; tour.auto = true; document.body.classList.add('touring'); $('tour').style.display = 'block'; $('tpause').textContent = 'Pause';
+    if(innerWidth<=820) $('panel').classList.add('closed'); size(); showChapter(0); }
+  function endTour(){ if(!tour.on) return; tour.on = false; document.body.classList.remove('touring'); $('tour').style.display = 'none';
+    Object.assign(state, {focus:null, range:null, playing:false, sel:null}); tour.sweep = false; $('panel').classList.remove('closed'); size(); }
+  $('tourbtn').onclick = startTour;
+  $('tnext').onclick = ()=>showChapter(tour.i+1);
+  $('tprev').onclick = ()=>showChapter(tour.i-1);
+  $('tpause').onclick = ()=>{ tour.auto = !tour.auto; tour.t0 = performance.now(); $('tpause').textContent = tour.auto ? 'Pause' : 'Auto'; };
+  $('texit').onclick = ()=>{ endTour(); syncUI(); refresh(); };
+  addEventListener('keydown', e=>{ if(!tour.on) return; if(e.key==='ArrowRight') showChapter(tour.i+1); if(e.key==='ArrowLeft') showChapter(tour.i-1); if(e.key==='Escape') $('texit').onclick(); });
+
+  // ---------- picking
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $('tip');
+  function pick(ev){
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((ev.clientX-r.left)/r.width)*2-1, -((ev.clientY-r.top)/r.height)*2+1); ray.setFromCamera(mouse, camera);
+    const globeOn = state.view==='globe', cand = (globeOn ? globeNodes : state.view==='map' ? mapNodes : layerNodes).filter(m=>m.visible);
+    const gh = globeOn ? ray.intersectObject(globe)[0] : null, nh = ray.intersectObjects(cand, false)[0];
+    if(nh && (!gh || nh.distance<gh.distance+0.02)) return {node:nh.object.userData.i};
+    const ah = ray.intersectObjects(arcGroup.children.filter(m=>m.material.opacity>0.12), false)[0];
+    if(ah && (!gh || ah.distance<gh.distance)) return {link:ah.object.userData.link};
+    return {};
+  }
+  renderer.domElement.addEventListener('pointermove', ev=>{
+    const p = pick(ev); let h = '';
+    if(p.node!=null){ const n = nodes[p.node]; h = `<b style="color:${COL[n.var]}">${fmtNode(n)}</b><br><span class="muted">${D.vars[n.var]}${n.evr?`, ${(100*n.evr).toFixed(1)} percent of field variance`:''}</span>`; }
+    else if(p.link){ const l = p.link; h = `<b>${nodes[l.s].name} ${l.lag>0?'&rarr;':'&harr;'} ${nodes[l.d].name}</b><br>${l.lag>0?`lead of ${l.lag} month${l.lag>1?'s':''}`:'same month, direction not resolved'}<br>strength ${l.val>=0?'+':''}${l.val.toFixed(2)}${l.km?`, ${Math.round(l.km/100)*100} km`:''}<br><span class="muted">${l.note||''}</span>`; }
+    tip.style.display = h ? 'block' : 'none'; if(h){ tip.innerHTML = h; tip.style.left = Math.min(innerWidth-290, ev.clientX+14)+'px'; tip.style.top = (ev.clientY+14)+'px'; }
+    renderer.domElement.style.cursor = p.node!=null ? 'pointer' : 'grab';
+  });
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', ev=>down = [ev.clientX,ev.clientY]);
+  renderer.domElement.addEventListener('pointerup', ev=>{ if(!down || Math.hypot(ev.clientX-down[0], ev.clientY-down[1])>4) return;
+    const p = pick(ev); state.sel = p.node!=null ? (state.sel===p.node ? null : p.node) : null; refresh(); });
+
+  // ---------- loop
+  let last = performance.now(), lastMonth = -1, lastWin = -1;
+  (function loop(){
+    requestAnimationFrame(loop);
+    const now = performance.now(), dt = Math.min(0.1,(now-last)/1000), t = now/1000; last = now;
+    if(fly){ const k = Math.min(1,(now-fly.t0)/fly.ms), e = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+      if(state.view==='globe'){ const dir = fly.from.clone().normalize().lerp(fly.to.clone().normalize(), e).normalize();
+        camera.position.copy(dir.multiplyScalar(fly.from.length()+(fly.to.length()-fly.from.length())*e)); }
+      else camera.position.copy(fly.from.clone().lerp(fly.to, e));
+      if(k>=1) fly = null; }
+    controls.update();
+    if(state.mode==='play' && series){
+      if(state.playing){ state.t += dt*state.speed;
+        if(state.range){ if(state.t>=state.range[1]) state.t = state.range[0]; }
+        else if(state.t>=NT-1){ state.t = NT-1; state.playing = false; syncUI(); }
+        paintField(state.t);
+        const m = Math.floor(state.t); if(m!==lastMonth){ lastMonth = m; showDate(); $('scrub').value = m; } }
+      animateReplay();
+    }
+    if(tour.on){
+      if(tour.sweep){ const w = Math.floor(((now-tour.t0)/1100)%D.windows.labels.length); if(w!==lastWin){ lastWin = w; state.win = w; syncUI(); refresh(); } }
+      if(tour.auto){ const k = (now-tour.t0)/tour.dur; $('tbar').style.width = Math.min(100,100*k)+'%'; if(k>=1) showChapter(tour.i+1); }
+      else $('tbar').style.width = '0%';
+    }
+    if(pulses && arcs.length){ const P = pulses.geometry.attributes.position;
+      for(const l of arcs){ if(l.pulse==null) continue;
+        const live = state.mode==='play' ? l.live*l.dim : l.dim, u0 = t*0.24 + ((l.s*37+l.d*11)%100)/100;
+        for(let k=0;k<3;k++){ const u = ((u0-k*0.035)%1+1)%1;
+          if(live<0.2) P.setXYZ(l.pulse+k,0,0,0); else { const p = l.curve.getPoint(u); P.setXYZ(l.pulse+k,p.x,p.y,p.z); } } }
+      P.needsUpdate = true; }
+    if(innerWidth<2 || innerHeight<2) return;
+    if(composer) composer.render(); else renderer.render(scene, camera);
+  })();
+  syncUI(); refresh();
+})().catch(e=>{ document.getElementById('sub').textContent = 'Could not load the atlas data: '+e.message; console.error(e); });
+</script>
+</body>
+</html>
