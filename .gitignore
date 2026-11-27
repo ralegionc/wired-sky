@@ -1,0 +1,13 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+logs/
+data/raw/e5p/
+data/proc/
+data/models/
+results/audit/
+results/audit_dist_*.npz
+.pytest_cache/
+results/boot_*/
+data/raw/

@@ -1,0 +1,33 @@
+{
+  "K1_test_period": "2002-2024, calibrated on 1979-2001",
+  "anomaly_corr_median": 0.9992186017185222,
+  "anomaly_corr_p05": 0.9797463195034029,
+  "anomaly_corr_min": 0.9014355909345033,
+  "anomaly_corr_uncalibrated_median": 0.9992186017185218,
+  "rmse_m_area_mean": 1.6032317354932064,
+  "anomaly_sd_m_area_mean": 29.234697186308637,
+  "K1_pass": true,
+  "seam_1978_rmse_m": 1.7616860843732152,
+  "seam_1978_bias_m": -0.13539819360368502,
+  "seam_1978_anomaly_pattern_corr": 0.9988007415273712,
+  "independent_north_of_20N": {
+    "anomaly_pattern_corr": 0.9970550387375445,
+    "rmse_m": 3.1909208272116216
+  },
+  "independent_tropics": {
+    "anomaly_pattern_corr": 0.8777766096037177,
+    "rmse_m": 2.6304504210468624
+  },
+  "independent_south_of_20S": {
+    "anomaly_pattern_corr": 0.8692149949841926,
+    "rmse_m": 20.418457002942944
+  },
+  "independent_years": [
+    1955,
+    1965,
+    1975
+  ],
+  "independent_anomaly_pattern_corr_mean": 0.9313012572893746,
+  "independent_anomaly_pattern_corr_min": 0.7177141590531378,
+  "independent_rmse_m": 12.015128344501486
+}

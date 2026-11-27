@@ -1,0 +1,227 @@
+{
+ "A": [
+  {
+   "index": "nino34",
+   "name": "Nino 3.4 (ENSO)",
+   "node": "sst01",
+   "r": 0.8723924504454563,
+   "abs_r": 0.8723924504454563,
+   "second_best": 0.7651858294669317,
+   "null_p99": 0.3597788032044779,
+   "years": "1948-2024",
+   "recovered": true
+  },
+  {
+   "index": "pdo",
+   "name": "Pacific Decadal Oscillation",
+   "node": "sst04",
+   "r": -0.6834090125727358,
+   "abs_r": 0.6834090125727358,
+   "second_best": 0.5186960287154945,
+   "null_p99": 0.28568150452253654,
+   "years": "1940-2024",
+   "recovered": false
+  },
+  {
+   "index": "amo",
+   "name": "Atlantic Multidecadal Oscillation",
+   "node": "sst07",
+   "r": 0.623368086771941,
+   "abs_r": 0.623368086771941,
+   "second_best": 0.27144624273238155,
+   "null_p99": 0.33201222432399813,
+   "years": "1940-2023",
+   "recovered": false
+  },
+  {
+   "index": "dmi",
+   "name": "Indian Ocean Dipole",
+   "node": "sst01",
+   "r": 0.3977127470882391,
+   "abs_r": 0.3977127470882391,
+   "second_best": 0.3501048017240242,
+   "null_p99": 0.2170537212470223,
+   "years": "1940-2024",
+   "recovered": false
+  },
+  {
+   "index": "nao",
+   "name": "North Atlantic Oscillation",
+   "node": "zg03",
+   "r": -0.7889696645312431,
+   "abs_r": 0.7889696645312431,
+   "second_best": 0.4810969955817493,
+   "null_p99": 0.13626473118709637,
+   "years": "1950-2024",
+   "recovered": true
+  },
+  {
+   "index": "pna",
+   "name": "Pacific/North American",
+   "node": "zg04",
+   "r": -0.7449306713596672,
+   "abs_r": 0.7449306713596672,
+   "second_best": 0.47190288053157764,
+   "null_p99": 0.14006448398479754,
+   "years": "1950-2024",
+   "recovered": true
+  },
+  {
+   "index": "ao",
+   "name": "Arctic Oscillation",
+   "node": "zg03",
+   "r": -0.7921530687653695,
+   "abs_r": 0.7921530687653695,
+   "second_best": 0.4280690728000653,
+   "null_p99": 0.14343367488126135,
+   "years": "1950-2024",
+   "recovered": true
+  },
+  {
+   "index": "aao",
+   "name": "Antarctic Oscillation",
+   "node": "zg01",
+   "r": -0.8435115188021539,
+   "abs_r": 0.8435115188021539,
+   "second_best": 0.5104575690853325,
+   "null_p99": 0.19478188702529856,
+   "years": "1979-2024",
+   "recovered": true
+  },
+  {
+   "index": "wp",
+   "name": "West Pacific",
+   "node": "zg07",
+   "r": -0.7256054155574787,
+   "abs_r": 0.7256054155574787,
+   "second_best": 0.2802272469679342,
+   "null_p99": 0.14092506702999366,
+   "years": "1950-2024",
+   "recovered": true
+  },
+  {
+   "index": "ea",
+   "name": "East Atlantic",
+   "node": "zg06",
+   "r": -0.6790841092378405,
+   "abs_r": 0.6790841092378405,
+   "second_best": 0.4182345487685294,
+   "null_p99": 0.1300094467834555,
+   "years": "1950-2024",
+   "recovered": false
+  }
+ ],
+ "B": [
+  {
+   "index": "nino34",
+   "name": "Nino 3.4 (ENSO)",
+   "node": "sst04",
+   "r": 0.9138859027497308,
+   "abs_r": 0.9138859027497308,
+   "second_best": 0.7169315891271811,
+   "null_p99": 0.36150557724636045,
+   "years": "1948-2024",
+   "recovered": true
+  },
+  {
+   "index": "pdo",
+   "name": "Pacific Decadal Oscillation",
+   "node": "sst03",
+   "r": -0.7701994045711108,
+   "abs_r": 0.7701994045711108,
+   "second_best": 0.6411939443425018,
+   "null_p99": 0.33067955828652584,
+   "years": "1940-2024",
+   "recovered": true
+  },
+  {
+   "index": "amo",
+   "name": "Atlantic Multidecadal Oscillation",
+   "node": "sst08",
+   "r": 0.7992610785390392,
+   "abs_r": 0.7992610785390392,
+   "second_best": 0.35735996780648893,
+   "null_p99": 0.37374376305669177,
+   "years": "1940-2023",
+   "recovered": true
+  },
+  {
+   "index": "dmi",
+   "name": "Indian Ocean Dipole",
+   "node": "sst07",
+   "r": 0.38503737751246814,
+   "abs_r": 0.38503737751246814,
+   "second_best": 0.3389749042588711,
+   "null_p99": 0.22884772583565383,
+   "years": "1940-2024",
+   "recovered": false
+  },
+  {
+   "index": "nao",
+   "name": "North Atlantic Oscillation",
+   "node": "zg07",
+   "r": 0.6756068505990874,
+   "abs_r": 0.6756068505990874,
+   "second_best": 0.46002537913250113,
+   "null_p99": 0.14281153111149925,
+   "years": "1950-2024",
+   "recovered": false
+  },
+  {
+   "index": "pna",
+   "name": "Pacific/North American",
+   "node": "t2m06",
+   "r": 0.4924986257059023,
+   "abs_r": 0.4924986257059023,
+   "second_best": 0.3979741602447932,
+   "null_p99": 0.14245108518095537,
+   "years": "1950-2024",
+   "recovered": false
+  },
+  {
+   "index": "ao",
+   "name": "Arctic Oscillation",
+   "node": "zg05",
+   "r": -0.7956419983594314,
+   "abs_r": 0.7956419983594314,
+   "second_best": 0.7688534322374851,
+   "null_p99": 0.15023070109452746,
+   "years": "1950-2024",
+   "recovered": true
+  },
+  {
+   "index": "aao",
+   "name": "Antarctic Oscillation",
+   "node": "zg08",
+   "r": -0.9117265706459339,
+   "abs_r": 0.9117265706459339,
+   "second_best": 0.583741717091018,
+   "null_p99": 0.20091417851331747,
+   "years": "1979-2024",
+   "recovered": true
+  },
+  {
+   "index": "wp",
+   "name": "West Pacific",
+   "node": "zg13",
+   "r": 0.5504842033706879,
+   "abs_r": 0.5504842033706879,
+   "second_best": 0.5399797472511332,
+   "null_p99": 0.14458868849817694,
+   "years": "1950-2024",
+   "recovered": false
+  },
+  {
+   "index": "ea",
+   "name": "East Atlantic",
+   "node": "zg05",
+   "r": -0.41981100531758925,
+   "abs_r": 0.41981100531758925,
+   "second_best": 0.2822825619847636,
+   "null_p99": 0.12782020277360243,
+   "years": "1950-2024",
+   "recovered": false
+  }
+ ],
+ "K2_pass": false
+}
